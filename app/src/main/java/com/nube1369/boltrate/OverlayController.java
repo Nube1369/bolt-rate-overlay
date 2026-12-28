@@ -36,7 +36,8 @@ public final class OverlayController {
             final Context context,
             final double ratePerKm,
             final double greenThreshold,
-            final double yellowThreshold
+            final double yellowThreshold,
+            final String subLine
     ) {
         mainHandler.post(new Runnable() {
             @Override
@@ -53,9 +54,16 @@ public final class OverlayController {
                 if (view == null) return;
 
                 TextView tvRate = view.findViewById(R.id.tvRatePerKm);
+                TextView tvSub = view.findViewById(R.id.tvSubRate);
                 TextView tvHint = view.findViewById(R.id.tvDragHint);
 
                 tvRate.setText(String.format(Locale.US, "฿%.2f/กม.", ratePerKm));
+                if (subLine != null && !subLine.isEmpty()) {
+                    tvSub.setText(subLine);
+                    tvSub.setVisibility(View.VISIBLE);
+                } else {
+                    tvSub.setVisibility(View.GONE);
+                }
                 tvHint.setVisibility(View.GONE);
 
                 int bgColor;
@@ -88,9 +96,11 @@ public final class OverlayController {
                 if (view == null) return;
 
                 TextView tvRate = view.findViewById(R.id.tvRatePerKm);
+                TextView tvSub = view.findViewById(R.id.tvSubRate);
                 TextView tvHint = view.findViewById(R.id.tvDragHint);
 
                 tvRate.setText(label);
+                tvSub.setVisibility(View.GONE);
                 tvHint.setVisibility(View.GONE);
                 applyBadgeColor(view, Color.parseColor("#CC1E293B"));
                 view.setVisibility(View.VISIBLE);
@@ -116,9 +126,12 @@ public final class OverlayController {
                 if (view == null) return;
 
                 TextView tvRate = view.findViewById(R.id.tvRatePerKm);
+                TextView tvSub = view.findViewById(R.id.tvSubRate);
                 TextView tvHint = view.findViewById(R.id.tvDragHint);
 
                 tvRate.setText(String.format(Locale.US, "฿%.2f/กม.", sampleRate));
+                tvSub.setText("รวมรับ+โบ ฿8.58/กม.");
+                tvSub.setVisibility(View.VISIBLE);
                 tvHint.setVisibility(View.VISIBLE);
 
                 int bgColor;
