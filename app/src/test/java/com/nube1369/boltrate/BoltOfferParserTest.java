@@ -20,7 +20,8 @@ public class BoltOfferParserTest {
         testMeterUnits();
         testIgnoresNonOfferScreen();
         testCommaFormattedFareEnglishUi();
-        System.out.println("ALL 4 PARSER TESTS PASSED!");
+        testGrabExactScreenshot();
+        System.out.println("ALL 5 PARSER TESTS PASSED!");
     }
 
     private static void testExactScreenshotTripOnly() {
@@ -86,5 +87,31 @@ public class BoltOfferParserTest {
         assertClose("english fare", 1200.0, res.fareThb, 0.001);
         assertClose("english trip", 80.0, res.tripDistanceKm, 0.001);
         assertClose("english rate", 15.0, res.ratePerKm, 0.001);
+    }
+
+    private static void testGrabExactScreenshot() {
+        List<BoltOfferParser.ScreenTextNode> nodes = Arrays.asList(
+                new BoltOfferParser.ScreenTextNode("฿", 210),
+                new BoltOfferParser.ScreenTextNode("119", 260),
+                new BoltOfferParser.ScreenTextNode("รายได้สุทธิ", 370),
+                new BoltOfferParser.ScreenTextNode("การปรับรายได้", 480),
+                new BoltOfferParser.ScreenTextNode("เงินสด", 580),
+                new BoltOfferParser.ScreenTextNode("Standard (JustGrab)", 810),
+                new BoltOfferParser.ScreenTextNode("ChaTraMue (ชาตรามือ) - ...", 950),
+                new BoltOfferParser.ScreenTextNode("2.46 กม.", 950),
+                new BoltOfferParser.ScreenTextNode("1118 / 3, แขวง สวน หลวง, Rama 9 Rd, Bangkok, 10250", 1020),
+                new BoltOfferParser.ScreenTextNode("สยามพารากอน", 1170),
+                new BoltOfferParser.ScreenTextNode("13.15 กม.", 1170),
+                new BoltOfferParser.ScreenTextNode("991 / 1, Rama 1 Rd, Pathum Wan, Bangkok, 10330", 1230),
+                new BoltOfferParser.ScreenTextNode("รับงาน", 2060),
+                new BoltOfferParser.ScreenTextNode("10", 2060)
+        );
+
+        BoltOfferParser.BoltOfferResult res = BoltOfferParser.parseGrab(nodes, new RemoteConfig(), false);
+        assertTrue("grab result not null", res != null);
+        assertClose("grab fare", 119.0, res.fareThb, 0.001);
+        assertClose("grab pickup", 2.46, res.pickupDistanceKm, 0.001);
+        assertClose("grab trip", 13.15, res.tripDistanceKm, 0.001);
+        assertClose("grab rate", 119.0 / 13.15, res.ratePerKm, 0.001);
     }
 }

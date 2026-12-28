@@ -79,7 +79,116 @@ public final class BoltOfferParser {
             Pattern.CASE_INSENSITIVE
     );
 
+    private static final Pattern PURE_NUMBER_PATTERN = Pattern.compile(
+            "^([0-9][0-9,]*(?:\\.[0-9]+)?)$"
+    );
+
     private BoltOfferParser() {}
+
+    /**
+     * Parses Grab Driver offer screens where "฿", fare amount ("119"), and "รายได้สุทธิ"
+     * are rendered in separate stacked TextViews, followed by pickup and dropoff distances.
+     */
+    public static BoltOfferResult parseGrab(
+            List<ScreenTextNode> nodes,
+            RemoteConfig config,
+            boolean includePickupDistance
+    ) {
+        if (nodes == null || nodes.isEmpty()) return null;
+        if (config == null) config = new RemoteConfig();
+
+        boolean hasKeyword = false;
+        for (ScreenTextNode node : nodes) {
+            if (node.text == null) continue;
+            for (String kw : config.grabOfferKeywords) {
+                if (containsIgnoreCase(node.text, kw)) {
+                    hasKeyword = true;
+                    break;
+                }
+            }
+            if (hasKeyword) break;
+        }
+        if (!hasKeyword) return null;
+
+        // 1. Try standard combined fare (e.g. "฿119") first
+        List<FareCandidate> fareCandidates = new ArrayList<>();
+        Integer currencyTop = null;
+        Integer netLabelTop = null;
+        Integer acceptTop = null;
+
+        for (ScreenTextNode node : nodes) {
+            if (node.text == null) continue;
+            String text = node.text.trim();
+            if (text.isEmpty()) continue;
+
+            if (text.equals("฿") || text.equalsIgnoreCase("THB")) {
+                if (currencyTop == null || node.top < currencyTop) {
+                    currencyTop = node.top;
+                }
+            }
+            if (containsIgnoreCase(text, "รายได้สุทธิ")
+                    || containsIgnoreCase(text, "ยอดสุทธิ")
+                    || containsIgnoreCase(text, "Net earnings")) {
+                if (netLabelTop == null || node.top < netLabelTop) {
+                    netLabelTop = node.top;
+                }
+            }
+            if (containsIgnoreCase(text, "รับงาน") || containsIgnoreCase(text, "Accept")) {
+                if (acceptTop == null || node.top > acceptTop) {
+                    acceptTop = node.top;
+                }
+            }
+
+            if (isIgnoredPriceText(text, config.ignorePriceMarkers)) continue;
+            Double combinedAmount = extractFareAmount(text);
+            if (combinedAmount != null && combinedAmount > 0.0) {
+                fareCandidates.add(new FareCandidate(combinedAmount, node.top, true));
+            }
+        }
+
+        // 2. Grab split layout: standalone number ("119") near "฿" and/or above "รายได้สุทธิ"
+        if (fareCandidates.isEmpty() && (currencyTop != null || netLabelTop != null)) {
+            for (ScreenTextNode node : nodes) {
+                if (node.text == null) continue;
+                String text = node.text.trim();
+                Matcher numMatch = PURE_NUMBER_PATTERN.matcher(text);
+                if (!numMatch.matches()) continue;
+
+                // Ignore countdown number next to the bottom Accept button
+                if (acceptTop != null && Math.abs(node.top - acceptTop) < 180) continue;
+
+                boolean nearCurrency = currencyTop != null
+                        && node.top >= currencyTop - 40
+                        && node.top <= currencyTop + 260;
+                boolean nearNetLabel = netLabelTop != null
+                        && node.top <= netLabelTop + 40
+                        && node.top >= netLabelTop - 320;
+
+                if (nearCurrency || nearNetLabel) {
+                    Double val = parseNumber(numMatch.group(1));
+                    if (val != null && val > 0.0) {
+                        fareCandidates.add(new FareCandidate(val, node.top, nearCurrency && nearNetLabel));
+                    }
+                }
+            }
+        }
+
+        if (fareCandidates.isEmpty()) return null;
+
+        Collections.sort(fareCandidates, new Comparator<FareCandidate>() {
+            @Override
+            public int compare(FareCandidate a, FareCandidate b) {
+                if (a.preferred != b.preferred) {
+                    return a.preferred ? -1 : 1;
+                }
+                return Integer.compare(a.top, b.top);
+            }
+        });
+        FareCandidate bestFare = fareCandidates.get(0);
+
+        // 3. Extract distances (e.g. "2.46 กม.", "13.15 กม.")
+        return computeResultFromDistances(nodes, bestFare, includePickupDistance);
+    }
 
     public static BoltOfferResult parse(
             List<ScreenTextNode> nodes,
@@ -137,7 +246,15 @@ public final class BoltOfferParser {
         });
         FareCandidate bestFare = fareCandidates.get(0);
 
-        // 3. Extract distances
+        return computeResultFromDistances(nodes, bestFare, includePickupDistance);
+    }
+
+    private static BoltOfferResult computeResultFromDistances(
+            List<ScreenTextNode> nodes,
+            FareCandidate bestFare,
+            boolean includePickupDistance
+    ) {
+        // Extract distances (sorted top-to-bottom)
         List<DistanceCandidate> allDistances = new ArrayList<>();
         for (ScreenTextNode node : nodes) {
             if (node.text == null) continue;

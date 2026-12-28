@@ -163,37 +163,69 @@ public class BoltAccessibilityService extends AccessibilityService {
             }
         }
 
+        boolean boltOn = prefs.isBoltEnabled();
+        boolean grabOn = prefs.isGrabEnabled();
+
         try {
-            // Pass 1: Configured Bolt Driver packages
-            for (AccessibilityNodeInfo root : candidateRoots) {
-                String pkg = root.getPackageName() != null ? root.getPackageName().toString() : "";
-                if (!config.targetPackages.contains(pkg)) continue;
+            // Pass 1: Configured Bolt Driver packages (if Bolt toggle is ON)
+            if (boltOn) {
+                for (AccessibilityNodeInfo root : candidateRoots) {
+                    String pkg = root.getPackageName() != null ? root.getPackageName().toString() : "";
+                    if (!config.targetPackages.contains(pkg)) continue;
 
-                List<BoltOfferParser.ScreenTextNode> nodes = new ArrayList<>();
-                collectTextNodes(root, nodes, 0);
+                    List<BoltOfferParser.ScreenTextNode> nodes = new ArrayList<>();
+                    collectTextNodes(root, nodes, 0);
 
-                outcome.primaryPackage = pkg;
-                outcome.primaryNodeCount = nodes.size();
-                outcome.primarySample = buildSample(nodes);
+                    outcome.primaryPackage = pkg;
+                    outcome.primaryNodeCount = nodes.size();
+                    outcome.primarySample = buildSample(nodes);
 
-                BoltOfferParser.BoltOfferResult parsed = BoltOfferParser.parse(
-                        nodes,
-                        config,
-                        prefs.isIncludePickupDistance()
-                );
-                if (parsed != null) {
-                    outcome.matchedPackage = pkg;
-                    outcome.result = parsed;
-                    return outcome;
+                    BoltOfferParser.BoltOfferResult parsed = BoltOfferParser.parse(
+                            nodes,
+                            config,
+                            prefs.isIncludePickupDistance()
+                    );
+                    if (parsed != null) {
+                        outcome.matchedPackage = pkg;
+                        outcome.result = parsed;
+                        return outcome;
+                    }
                 }
             }
 
-            // Pass 2: Any other foreground app (excluding system/gallery/browser)
+            // Pass 2: Configured Grab Driver packages (if Grab toggle is ON)
+            if (grabOn) {
+                for (AccessibilityNodeInfo root : candidateRoots) {
+                    String pkg = root.getPackageName() != null ? root.getPackageName().toString() : "";
+                    if (!config.grabPackages.contains(pkg)) continue;
+
+                    List<BoltOfferParser.ScreenTextNode> nodes = new ArrayList<>();
+                    collectTextNodes(root, nodes, 0);
+
+                    outcome.primaryPackage = pkg;
+                    outcome.primaryNodeCount = nodes.size();
+                    outcome.primarySample = buildSample(nodes);
+
+                    BoltOfferParser.BoltOfferResult parsed = BoltOfferParser.parseGrab(
+                            nodes,
+                            config,
+                            prefs.isIncludePickupDistance()
+                    );
+                    if (parsed != null) {
+                        outcome.matchedPackage = pkg;
+                        outcome.result = parsed;
+                        return outcome;
+                    }
+                }
+            }
+
+            // Pass 3: Fallback for unlisted package names (only for enabled apps, excluding system/gallery/browser)
             for (AccessibilityNodeInfo root : candidateRoots) {
                 String pkg = root.getPackageName() != null ? root.getPackageName().toString() : "";
                 if (pkg.isEmpty()
                         || pkg.equals(getPackageName())
                         || config.targetPackages.contains(pkg)
+                        || config.grabPackages.contains(pkg)
                         || IGNORED_TRANSIENT_PACKAGES.contains(pkg)) {
                     continue;
                 }
@@ -209,15 +241,29 @@ public class BoltAccessibilityService extends AccessibilityService {
 
                 if (NON_OFFER_PACKAGES.contains(pkg)) continue;
 
-                BoltOfferParser.BoltOfferResult parsed = BoltOfferParser.parse(
-                        nodes,
-                        config,
-                        prefs.isIncludePickupDistance()
-                );
-                if (parsed != null) {
-                    outcome.matchedPackage = pkg;
-                    outcome.result = parsed;
-                    return outcome;
+                if (boltOn) {
+                    BoltOfferParser.BoltOfferResult parsed = BoltOfferParser.parse(
+                            nodes,
+                            config,
+                            prefs.isIncludePickupDistance()
+                    );
+                    if (parsed != null) {
+                        outcome.matchedPackage = pkg;
+                        outcome.result = parsed;
+                        return outcome;
+                    }
+                }
+                if (grabOn) {
+                    BoltOfferParser.BoltOfferResult parsedGrab = BoltOfferParser.parseGrab(
+                            nodes,
+                            config,
+                            prefs.isIncludePickupDistance()
+                    );
+                    if (parsedGrab != null) {
+                        outcome.matchedPackage = pkg;
+                        outcome.result = parsedGrab;
+                        return outcome;
+                    }
                 }
             }
         } finally {
