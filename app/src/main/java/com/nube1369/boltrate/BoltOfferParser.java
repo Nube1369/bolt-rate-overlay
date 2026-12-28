@@ -22,23 +22,32 @@ public final class BoltOfferParser {
 
     public static class BoltOfferResult {
         public final double fareThb;
+        public final double bonusThb;
         public final double tripDistanceKm;
         public final Double pickupDistanceKm;
         public final double effectiveDistanceKm;
         public final double ratePerKm;
+        public final boolean isBolt;
+        public final Double rateWithPickupAndBonus;
 
         public BoltOfferResult(
                 double fareThb,
+                double bonusThb,
                 double tripDistanceKm,
                 Double pickupDistanceKm,
                 double effectiveDistanceKm,
-                double ratePerKm
+                double ratePerKm,
+                boolean isBolt,
+                Double rateWithPickupAndBonus
         ) {
             this.fareThb = fareThb;
+            this.bonusThb = bonusThb;
             this.tripDistanceKm = tripDistanceKm;
             this.pickupDistanceKm = pickupDistanceKm;
             this.effectiveDistanceKm = effectiveDistanceKm;
             this.ratePerKm = ratePerKm;
+            this.isBolt = isBolt;
+            this.rateWithPickupAndBonus = rateWithPickupAndBonus;
         }
     }
 
@@ -71,6 +80,11 @@ public final class BoltOfferParser {
 
     private static final Pattern FARE_SUFFIX = Pattern.compile(
             "([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*(?:฿|บาท|THB)",
+            Pattern.CASE_INSENSITIVE
+    );
+
+    private static final Pattern BONUS_PATTERN = Pattern.compile(
+            "\\+\\s*(?:฿|THB)?\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -187,7 +201,7 @@ public final class BoltOfferParser {
         FareCandidate bestFare = fareCandidates.get(0);
 
         // 3. Extract distances (e.g. "2.46 กม.", "13.15 กม.")
-        return computeResultFromDistances(nodes, bestFare, includePickupDistance);
+        return computeResultFromDistances(nodes, bestFare, 0.0, false, includePickupDistance);
     }
 
     public static BoltOfferResult parse(
@@ -212,13 +226,21 @@ public final class BoltOfferParser {
         }
         if (!hasOfferKeyword) return null;
 
-        // 2. Extract net fare (ignoring surge/bonus badges like "รวม +฿14.53")
+        // 2. Extract main net fare AND surge/bonus badge (e.g. "รวม +฿14.53")
         List<FareCandidate> fareCandidates = new ArrayList<>();
+        double bonusThb = 0.0;
         for (ScreenTextNode node : nodes) {
             if (node.text == null) continue;
             String text = node.text.trim();
             if (text.isEmpty()) continue;
-            if (isIgnoredPriceText(text, config.ignorePriceMarkers)) continue;
+
+            if (isIgnoredPriceText(text, config.ignorePriceMarkers)) {
+                Double extractedBonus = extractBonusAmount(text);
+                if (extractedBonus != null && extractedBonus > bonusThb) {
+                    bonusThb = extractedBonus;
+                }
+                continue;
+            }
 
             Double amount = extractFareAmount(text);
             if (amount == null || amount <= 0.0) continue;
@@ -246,12 +268,14 @@ public final class BoltOfferParser {
         });
         FareCandidate bestFare = fareCandidates.get(0);
 
-        return computeResultFromDistances(nodes, bestFare, includePickupDistance);
+        return computeResultFromDistances(nodes, bestFare, bonusThb, true, includePickupDistance);
     }
 
     private static BoltOfferResult computeResultFromDistances(
             List<ScreenTextNode> nodes,
             FareCandidate bestFare,
+            double bonusThb,
+            boolean isBolt,
             boolean includePickupDistance
     ) {
         // Extract distances (sorted top-to-bottom)
@@ -317,7 +341,33 @@ public final class BoltOfferParser {
         if (effectiveDistance <= 0.01) return null;
 
         double ratePerKm = bestFare.amount / effectiveDistance;
-        return new BoltOfferResult(bestFare.amount, tripKm, pickupKm, effectiveDistance, ratePerKm);
+
+        Double rateWithPickupAndBonus = null;
+        if (isBolt) {
+            double totalDist = (pickupKm != null ? pickupKm : 0.0) + tripKm;
+            if (totalDist > 0.01 && (pickupKm != null || bonusThb > 0.0)) {
+                rateWithPickupAndBonus = (bestFare.amount + bonusThb) / totalDist;
+            }
+        }
+
+        return new BoltOfferResult(
+                bestFare.amount,
+                bonusThb,
+                tripKm,
+                pickupKm,
+                effectiveDistance,
+                ratePerKm,
+                isBolt,
+                rateWithPickupAndBonus
+        );
+    }
+
+    private static Double extractBonusAmount(String text) {
+        Matcher m = BONUS_PATTERN.matcher(text);
+        if (m.find()) {
+            return parseNumber(m.group(1));
+        }
+        return null;
     }
 
     private static boolean isIgnoredPriceText(String text, List<String> ignoreMarkers) {

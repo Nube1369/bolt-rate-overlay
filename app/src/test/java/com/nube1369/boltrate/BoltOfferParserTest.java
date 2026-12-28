@@ -42,10 +42,13 @@ public class BoltOfferParserTest {
         BoltOfferParser.BoltOfferResult res = BoltOfferParser.parse(nodes, new RemoteConfig(), false);
         assertTrue("screenshot result not null", res != null);
         assertClose("fare", 135.59, res.fareThb, 0.001);
+        assertClose("bonus", 14.53, res.bonusThb, 0.001);
         assertClose("tripKm", 16.3, res.tripDistanceKm, 0.001);
         assertClose("pickupKm", 1.2, res.pickupDistanceKm, 0.001);
         assertClose("effectiveKm", 16.3, res.effectiveDistanceKm, 0.001);
         assertClose("ratePerKm", 135.59 / 16.3, res.ratePerKm, 0.001);
+        assertTrue("rateWithPickupAndBonus not null", res.rateWithPickupAndBonus != null);
+        assertClose("rateWithPickupAndBonus", (135.59 + 14.53) / (1.2 + 16.3), res.rateWithPickupAndBonus, 0.001);
     }
 
     private static void testMeterUnits() {

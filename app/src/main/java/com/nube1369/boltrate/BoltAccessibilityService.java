@@ -121,17 +121,27 @@ public class BoltAccessibilityService extends AccessibilityService {
         ScanOutcome outcome = scanVisibleWindows(config);
 
         if (outcome.result != null) {
+            String subLine = null;
+            if (outcome.result.isBolt && outcome.result.rateWithPickupAndBonus != null) {
+                if (outcome.result.bonusThb > 0.0) {
+                    subLine = String.format(Locale.US, "รวมรับ+โบ ฿%.2f/กม.", outcome.result.rateWithPickupAndBonus);
+                } else {
+                    subLine = String.format(Locale.US, "รวมรับ ฿%.2f/กม.", outcome.result.rateWithPickupAndBonus);
+                }
+            }
             OverlayController.showRate(
                     this,
                     outcome.result.ratePerKm,
                     prefs.getGreenThreshold(),
-                    prefs.getYellowThreshold()
+                    prefs.getYellowThreshold(),
+                    subLine
             );
             String sig = String.format(
                     Locale.US,
-                    "MATCH pkg=%s fare=%.2f trip=%.2fkm rate=%.2f",
+                    "MATCH pkg=%s fare=%.2f bonus=%.2f trip=%.2fkm rate=%.2f",
                     outcome.matchedPackage,
                     outcome.result.fareThb,
+                    outcome.result.bonusThb,
                     outcome.result.effectiveDistanceKm,
                     outcome.result.ratePerKm
             );

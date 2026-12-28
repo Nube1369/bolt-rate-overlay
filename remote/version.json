@@ -1,6 +1,6 @@
 {
-  "versionCode": 8,
-  "versionName": "1.0.7",
-  "apkUrl": "https://raw.githubusercontent.com/Nube1369/bolt-rate-overlay/main/remote/bolt-rate-overlay-v1.0.7.apk",
-  "releaseNotes": "v1.0.7: แก้ไม่ให้ขึ้นป้าย 'รอรับงาน...' หลอกตอน Accessibility ปิดอยู่หลังเข้าแอพธนาคาร และให้ปุ่มด้านบนพาไปเปิดสิทธิ์ Accessibility กลับได้ทันทีใน 1 กด"
+  "versionCode": 9,
+  "versionName": "1.0.8",
+  "apkUrl": "https://raw.githubusercontent.com/Nube1369/bolt-rate-overlay/main/remote/bolt-rate-overlay-v1.0.8.apk",
+  "releaseNotes": "v1.0.8: เพิ่มบรรทัดที่ 2 บนป้ายสำหรับ Bolt แสดงราคาต่อกม. แบบรวมระยะไปรับ + โบนัส (เช่น รวมรับ+โบ ฿8.58/กม.) โดยคงราคาเดิมไว้บรรทัดบน"
 }
