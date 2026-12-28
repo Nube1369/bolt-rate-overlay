@@ -183,6 +183,16 @@ public class MainActivity extends Activity {
         btnMasterToggle.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                if (!isAccessibilityServiceEnabled()) {
+                    Toast.makeText(
+                            MainActivity.this,
+                            "กรุณาเปิดสิทธิ์ Accessibility (Bolt Rate) เพื่อเริ่มทำงานครับ",
+                            Toast.LENGTH_LONG
+                    ).show();
+                    startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                    return;
+                }
+
                 boolean newState = !prefs.isMonitoringEnabled();
                 prefs.setMonitoringEnabled(newState);
                 DebugLog.add(newState ? "เปิดทำงานจากในแอพ" : "ปิดชั่วคราวจากในแอพ");
@@ -191,10 +201,10 @@ public class MainActivity extends Activity {
                     if (prefs.isAlwaysShowOverlay() && Settings.canDrawOverlays(MainActivity.this)) {
                         OverlayController.showStandby(MainActivity.this, "รอรับงาน...");
                     }
-                    Toast.makeText(MainActivity.this, "เปิดการทำงาน Bolt Rate แล้ว", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "เปิดการทำงานแล้ว", Toast.LENGTH_SHORT).show();
                 } else {
                     OverlayController.hide(MainActivity.this, true);
-                    Toast.makeText(MainActivity.this, "ปิดชั่วคราวแล้ว", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "หยุดชั่วคราวแล้ว", Toast.LENGTH_SHORT).show();
                 }
 
                 refreshMasterToggleUi();
@@ -340,6 +350,13 @@ public class MainActivity extends Activity {
     }
 
     private void refreshMasterToggleUi() {
+        if (!isAccessibilityServiceEnabled()) {
+            tvMasterStatus.setText("🔴 สถานะ: ปิดอยู่ (ต้องเปิดสิทธิ์ Accessibility ก่อน)");
+            btnMasterToggle.setText("เปิดสิทธิ์ Accessibility เพื่อเริ่มทำงาน");
+            btnMasterToggle.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#16A34A")));
+            OverlayController.hide(this, false);
+            return;
+        }
         boolean enabled = prefs.isMonitoringEnabled();
         if (enabled) {
             tvMasterStatus.setText("🟢 สถานะ: กำลังทำงานอยู่");
