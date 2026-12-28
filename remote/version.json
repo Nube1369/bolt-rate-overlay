@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.0.1",
-  "apkUrl": "https://raw.githubusercontent.com/Nube1369/bolt-rate-overlay/main/remote/bolt-rate-overlay-v1.0.1.apk",
-  "releaseNotes": "v1.0.1: แก้ปัญหาป้ายถูกซ่อนเมื่อแถบสถานะหรือปุ่มลอยแอพอื่นขยับ, สแกนทุกหน้าต่างบนจอ, รองรับระยะทางมีลูกน้ำ และเพิ่มกล่อง Debug Log + ปุ่มคัดลอก Log"
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "apkUrl": "https://raw.githubusercontent.com/Nube1369/bolt-rate-overlay/main/remote/bolt-rate-overlay-v1.0.2.apk",
+  "releaseNotes": "v1.0.2: เพิ่มสวิตช์เปิดป้ายค้างไว้ตลอด (รอรับงาน... -> คำนวณสด), เปิด flagIncludeNotImportantViews + สแกนซ้ำทุก 0.8 วิ, รองรับงานต่อคิว (ยอมรับการเดินทางถัดไป) และบันทึก Debug Log ละเอียดทุกหน้าจอ"
 }

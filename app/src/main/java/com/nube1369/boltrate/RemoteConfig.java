@@ -25,6 +25,7 @@ public class RemoteConfig {
 
     public static final List<String> DEFAULT_OFFER_KEYWORDS = Arrays.asList(
             "รับงาน",
+            "ยอมรับการเดินทางถัดไป",
             "ปฏิเสธ",
             "ยอดสุทธิ",
             "Accept",

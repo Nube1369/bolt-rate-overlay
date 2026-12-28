@@ -72,6 +72,32 @@ public final class OverlayController {
         });
     }
 
+    public static void showStandby(final Context context, final String label) {
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (draggablePreview) return;
+                if (!Settings.canDrawOverlays(context)) return;
+
+                Context appContext = context.getApplicationContext();
+                WindowManager wm = (WindowManager) appContext.getSystemService(Context.WINDOW_SERVICE);
+                AppPrefs prefs = new AppPrefs(appContext);
+
+                ensureViewAttached(appContext, wm, prefs, false);
+                View view = overlayView;
+                if (view == null) return;
+
+                TextView tvRate = view.findViewById(R.id.tvRatePerKm);
+                TextView tvHint = view.findViewById(R.id.tvDragHint);
+
+                tvRate.setText(label);
+                tvHint.setVisibility(View.GONE);
+                applyBadgeColor(view, Color.parseColor("#CC1E293B"));
+                view.setVisibility(View.VISIBLE);
+            }
+        });
+    }
+
     public static void showPreviewDraggable(final Context context, final double sampleRate) {
         mainHandler.post(new Runnable() {
             @Override

@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
     private EditText etGreenThreshold;
     private EditText etYellowThreshold;
     private Switch switchIncludePickup;
+    private Switch switchAlwaysShowOverlay;
     private TextView tvVersionInfo;
     private TextView tvUpdateStatus;
     private TextView tvDebugLog;
@@ -46,6 +47,7 @@ public class MainActivity extends Activity {
         etGreenThreshold = findViewById(R.id.etGreenThreshold);
         etYellowThreshold = findViewById(R.id.etYellowThreshold);
         switchIncludePickup = findViewById(R.id.switchIncludePickup);
+        switchAlwaysShowOverlay = findViewById(R.id.switchAlwaysShowOverlay);
         tvVersionInfo = findViewById(R.id.tvVersionInfo);
         tvUpdateStatus = findViewById(R.id.tvUpdateStatus);
         tvDebugLog = findViewById(R.id.tvDebugLog);
@@ -68,6 +70,7 @@ public class MainActivity extends Activity {
         etGreenThreshold.setText(String.valueOf(prefs.getGreenThreshold()));
         etYellowThreshold.setText(String.valueOf(prefs.getYellowThreshold()));
         switchIncludePickup.setChecked(prefs.isIncludePickupDistance());
+        switchAlwaysShowOverlay.setChecked(prefs.isAlwaysShowOverlay());
     }
 
     private void setupListeners() {
@@ -89,6 +92,20 @@ public class MainActivity extends Activity {
             }
         });
 
+        switchAlwaysShowOverlay.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                prefs.setAlwaysShowOverlay(isChecked);
+                if (!OverlayController.isPreviewActive()) {
+                    if (isChecked && Settings.canDrawOverlays(MainActivity.this)) {
+                        OverlayController.showStandby(MainActivity.this, "รอรับงาน...");
+                    } else if (!isChecked) {
+                        OverlayController.hide(MainActivity.this, false);
+                    }
+                }
+            }
+        });
+
         btnToggleAdjustPosition.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -98,6 +115,9 @@ public class MainActivity extends Activity {
                 }
                 if (OverlayController.isPreviewActive()) {
                     OverlayController.hide(MainActivity.this, true);
+                    if (prefs.isAlwaysShowOverlay()) {
+                        OverlayController.showStandby(MainActivity.this, "รอรับงาน...");
+                    }
                     Toast.makeText(MainActivity.this, "ล็อกตำแหน่งแล้ว (โหมดกดทะลุ 100%)", Toast.LENGTH_SHORT).show();
                 } else {
                     OverlayController.showPreviewDraggable(MainActivity.this, 8.32);

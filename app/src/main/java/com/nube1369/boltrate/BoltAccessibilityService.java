@@ -2,6 +2,8 @@ package com.nube1369.boltrate;
 
 import android.accessibilityservice.AccessibilityService;
 import android.graphics.Rect;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
@@ -16,9 +18,9 @@ import java.util.Set;
 public class BoltAccessibilityService extends AccessibilityService {
 
     private static final int MAX_TREE_DEPTH = 32;
-    private static final long MIN_SCAN_INTERVAL_MS = 180L;
+    private static final long MIN_SCAN_INTERVAL_MS = 250L;
+    private static final long PERIODIC_SCAN_MS = 800L;
 
-    // System & gallery packages that should never trigger or hide Bolt overlay on transient events
     private static final Set<String> IGNORED_TRANSIENT_PACKAGES = new HashSet<>(Arrays.asList(
             "com.android.systemui",
             "android",
@@ -36,6 +38,17 @@ public class BoltAccessibilityService extends AccessibilityService {
     private AppPrefs prefs;
     private long lastScanMs = 0L;
     private String lastLoggedSignature = "";
+    private final Handler periodicHandler = new Handler(Looper.getMainLooper());
+    private boolean periodicRunning = false;
+
+    private final Runnable periodicScanRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!periodicRunning) return;
+            runScan("timer");
+            periodicHandler.postDelayed(this, PERIODIC_SCAN_MS);
+        }
+    };
 
     @Override
     protected void onServiceConnected() {
@@ -43,17 +56,28 @@ public class BoltAccessibilityService extends AccessibilityService {
         prefs = new AppPrefs(this);
         DebugLog.add("Service เชื่อมต่อแล้ว (v" + AppConfig.VERSION_NAME + ")");
         OnlineUpdater.fetchRemoteConfigAsync(this, null);
+
+        if (prefs.isAlwaysShowOverlay()) {
+            OverlayController.showStandby(this, "รอรับงาน...");
+        }
+
+        periodicRunning = true;
+        periodicHandler.removeCallbacks(periodicScanRunnable);
+        periodicHandler.postDelayed(periodicScanRunnable, PERIODIC_SCAN_MS);
     }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null) return;
-        if (prefs == null) prefs = new AppPrefs(this);
-
         String eventPkg = event.getPackageName() != null ? event.getPackageName().toString() : "";
         if (eventPkg.equals(getPackageName()) || IGNORED_TRANSIENT_PACKAGES.contains(eventPkg)) {
             return;
         }
+        runScan("event:" + eventPkg);
+    }
+
+    private void runScan(String source) {
+        if (prefs == null) prefs = new AppPrefs(this);
 
         long now = System.currentTimeMillis();
         if (now - lastScanMs < MIN_SCAN_INTERVAL_MS) {
@@ -81,11 +105,17 @@ public class BoltAccessibilityService extends AccessibilityService {
             );
             logIfChanged(sig);
         } else {
-            OverlayController.hide(this, false);
-            if (outcome.sawTargetPackage) {
-                logIfChanged("BOLT_NO_OFFER pkg=" + outcome.matchedPackage
-                        + " nodes=" + outcome.nodeCount
-                        + " sample=[" + outcome.sampleTexts + "]");
+            if (prefs.isAlwaysShowOverlay()) {
+                OverlayController.showStandby(this, "รอรับงาน...");
+            } else {
+                OverlayController.hide(this, false);
+            }
+
+            if (outcome.primaryPackage != null && !outcome.primaryPackage.isEmpty()
+                    && !outcome.primaryPackage.equals(getPackageName())) {
+                logIfChanged("SCAN(" + source + ") pkg=" + outcome.primaryPackage
+                        + " nodes=" + outcome.primaryNodeCount
+                        + " sample=[" + outcome.primarySample + "]");
             }
         }
     }
@@ -93,9 +123,9 @@ public class BoltAccessibilityService extends AccessibilityService {
     private static class ScanOutcome {
         BoltOfferParser.BoltOfferResult result;
         String matchedPackage = "";
-        boolean sawTargetPackage = false;
-        int nodeCount = 0;
-        String sampleTexts = "";
+        String primaryPackage = "";
+        int primaryNodeCount = 0;
+        String primarySample = "";
     }
 
     private ScanOutcome scanVisibleWindows(RemoteConfig config) {
@@ -126,18 +156,17 @@ public class BoltAccessibilityService extends AccessibilityService {
         }
 
         try {
-            // Pass 1: Prioritize configured Bolt Driver packages
+            // Pass 1: Configured Bolt Driver packages
             for (AccessibilityNodeInfo root : candidateRoots) {
                 String pkg = root.getPackageName() != null ? root.getPackageName().toString() : "";
                 if (!config.targetPackages.contains(pkg)) continue;
 
-                outcome.sawTargetPackage = true;
-                outcome.matchedPackage = pkg;
-
                 List<BoltOfferParser.ScreenTextNode> nodes = new ArrayList<>();
                 collectTextNodes(root, nodes, 0);
-                outcome.nodeCount = nodes.size();
-                outcome.sampleTexts = buildSample(nodes);
+
+                outcome.primaryPackage = pkg;
+                outcome.primaryNodeCount = nodes.size();
+                outcome.primarySample = buildSample(nodes);
 
                 BoltOfferParser.BoltOfferResult parsed = BoltOfferParser.parse(
                         nodes,
@@ -145,24 +174,32 @@ public class BoltAccessibilityService extends AccessibilityService {
                         prefs.isIncludePickupDistance()
                 );
                 if (parsed != null) {
+                    outcome.matchedPackage = pkg;
                     outcome.result = parsed;
                     return outcome;
                 }
             }
 
-            // Pass 2: Fallback if Bolt uses an unlisted package name (excluding gallery/browser/system)
+            // Pass 2: Any other foreground app (excluding system/gallery/browser)
             for (AccessibilityNodeInfo root : candidateRoots) {
                 String pkg = root.getPackageName() != null ? root.getPackageName().toString() : "";
                 if (pkg.isEmpty()
                         || pkg.equals(getPackageName())
                         || config.targetPackages.contains(pkg)
-                        || IGNORED_TRANSIENT_PACKAGES.contains(pkg)
-                        || NON_OFFER_PACKAGES.contains(pkg)) {
+                        || IGNORED_TRANSIENT_PACKAGES.contains(pkg)) {
                     continue;
                 }
 
                 List<BoltOfferParser.ScreenTextNode> nodes = new ArrayList<>();
                 collectTextNodes(root, nodes, 0);
+
+                if (outcome.primaryPackage.isEmpty()) {
+                    outcome.primaryPackage = pkg;
+                    outcome.primaryNodeCount = nodes.size();
+                    outcome.primarySample = buildSample(nodes);
+                }
+
+                if (NON_OFFER_PACKAGES.contains(pkg)) continue;
 
                 BoltOfferParser.BoltOfferResult parsed = BoltOfferParser.parse(
                         nodes,
@@ -196,11 +233,11 @@ public class BoltAccessibilityService extends AccessibilityService {
 
     private String buildSample(List<BoltOfferParser.ScreenTextNode> nodes) {
         StringBuilder sb = new StringBuilder();
-        int count = Math.min(nodes.size(), 8);
+        int count = Math.min(nodes.size(), 10);
         for (int i = 0; i < count; i++) {
             if (i > 0) sb.append(" | ");
             String t = nodes.get(i).text;
-            if (t.length() > 24) t = t.substring(0, 24) + "…";
+            if (t.length() > 26) t = t.substring(0, 26) + "…";
             sb.append(t);
         }
         return sb.toString();
@@ -208,11 +245,15 @@ public class BoltAccessibilityService extends AccessibilityService {
 
     @Override
     public void onInterrupt() {
+        periodicRunning = false;
+        periodicHandler.removeCallbacks(periodicScanRunnable);
         OverlayController.hide(this, false);
     }
 
     @Override
     public void onDestroy() {
+        periodicRunning = false;
+        periodicHandler.removeCallbacks(periodicScanRunnable);
         OverlayController.hide(this, false);
         super.onDestroy();
     }
