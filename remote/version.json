@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.0.6",
-  "apkUrl": "https://raw.githubusercontent.com/Nube1369/bolt-rate-overlay/main/remote/bolt-rate-overlay-v1.0.6.apk",
-  "releaseNotes": "v1.0.6: เพิ่มปุ่ม 'ปิดแอพทั้งหมด (สำหรับเข้าแอพธนาคาร)' ทั้งในแอพและบนแถบแจ้งเตือน — กด 1 ครั้งจะปลดสิทธิ์ Accessibility อัตโนมัติ (disableSelf) ซ่อนป้าย ลบการแจ้งเตือน และปิดแอพออกจากพื้นหลังทันทีเพื่อให้เข้าแอพธนาคารได้"
+  "versionCode": 8,
+  "versionName": "1.0.7",
+  "apkUrl": "https://raw.githubusercontent.com/Nube1369/bolt-rate-overlay/main/remote/bolt-rate-overlay-v1.0.7.apk",
+  "releaseNotes": "v1.0.7: แก้ไม่ให้ขึ้นป้าย 'รอรับงาน...' หลอกตอน Accessibility ปิดอยู่หลังเข้าแอพธนาคาร และให้ปุ่มด้านบนพาไปเปิดสิทธิ์ Accessibility กลับได้ทันทีใน 1 กด"
 }
