@@ -1,0 +1,28 @@
+{
+  "configVersion": 1,
+  "targetPackages": [
+    "ee.mtakso.driver",
+    "ee.mtakso.driver.beta"
+  ],
+  "offerKeywords": [
+    "รับงาน",
+    "ปฏิเสธ",
+    "ยอดสุทธิ",
+    "Accept",
+    "Decline",
+    "Net"
+  ],
+  "ignorePriceMarkers": [
+    "+฿",
+    "+ ฿",
+    "รวม +",
+    "รวม+"
+  ],
+  "preferredFareMarkers": [
+    "ยอดสุทธิ",
+    "Net",
+    "Est."
+  ],
+  "defaultGreenThreshold": 10.0,
+  "defaultYellowThreshold": 7.0
+}
