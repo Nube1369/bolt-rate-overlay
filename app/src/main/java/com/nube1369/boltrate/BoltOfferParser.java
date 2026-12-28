@@ -75,7 +75,7 @@ public final class BoltOfferParser {
     );
 
     private static final Pattern DISTANCE_PATTERN = Pattern.compile(
-            "([0-9]+(?:\\.[0-9]+)?)\\s*(km|กม\\.?|m|ม\\.?)(?![a-zA-Zก-๙])",
+            "([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*(km|กม\\.?|m|ม\\.?)(?![a-zA-Zก-๙])",
             Pattern.CASE_INSENSITIVE
     );
 
@@ -146,7 +146,7 @@ public final class BoltOfferParser {
             Matcher m = DISTANCE_PATTERN.matcher(text);
             while (m.find()) {
                 try {
-                    double val = Double.parseDouble(m.group(1));
+                    double val = Double.parseDouble(m.group(1).replace(",", ""));
                     String unit = m.group(2).toLowerCase(Locale.US);
                     double km = (unit.startsWith("km") || unit.startsWith("กม")) ? val : (val / 1000.0);
                     if (km > 0.0) {

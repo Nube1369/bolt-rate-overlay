@@ -2,7 +2,10 @@ package com.nube1369.boltrate;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
@@ -28,6 +31,7 @@ public class MainActivity extends Activity {
     private Switch switchIncludePickup;
     private TextView tvVersionInfo;
     private TextView tvUpdateStatus;
+    private TextView tvDebugLog;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,6 +48,7 @@ public class MainActivity extends Activity {
         switchIncludePickup = findViewById(R.id.switchIncludePickup);
         tvVersionInfo = findViewById(R.id.tvVersionInfo);
         tvUpdateStatus = findViewById(R.id.tvUpdateStatus);
+        tvDebugLog = findViewById(R.id.tvDebugLog);
 
         loadSettingsIntoUi();
         setupListeners();
@@ -56,6 +61,7 @@ public class MainActivity extends Activity {
         super.onResume();
         refreshPermissionStatus();
         refreshAdjustButtonLabel();
+        tvDebugLog.setText(DebugLog.dump());
     }
 
     private void loadSettingsIntoUi() {
@@ -146,6 +152,26 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 checkOnlineUpdates(false);
+            }
+        });
+
+        findViewById(R.id.btnRefreshLog).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                tvDebugLog.setText(DebugLog.dump());
+            }
+        });
+
+        findViewById(R.id.btnCopyLog).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String logText = DebugLog.dump();
+                tvDebugLog.setText(logText);
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(ClipData.newPlainText("BoltRateLog", logText));
+                    Toast.makeText(MainActivity.this, "คัดลอก Log แล้ว ส่งวางในแชทได้เลยครับ", Toast.LENGTH_SHORT).show();
+                }
             }
         });
     }
