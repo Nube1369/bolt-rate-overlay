@@ -56,9 +56,12 @@ public class BoltAccessibilityService extends AccessibilityService {
         prefs = new AppPrefs(this);
         DebugLog.add("Service เชื่อมต่อแล้ว (v" + AppConfig.VERSION_NAME + ")");
         OnlineUpdater.fetchRemoteConfigAsync(this, null);
+        NotificationHelper.updateStatusNotification(this);
 
-        if (prefs.isAlwaysShowOverlay()) {
+        if (prefs.isMonitoringEnabled() && prefs.isAlwaysShowOverlay()) {
             OverlayController.showStandby(this, "รอรับงาน...");
+        } else if (!prefs.isMonitoringEnabled()) {
+            OverlayController.hide(this, false);
         }
 
         periodicRunning = true;
@@ -78,6 +81,11 @@ public class BoltAccessibilityService extends AccessibilityService {
 
     private void runScan(String source) {
         if (prefs == null) prefs = new AppPrefs(this);
+
+        if (!prefs.isMonitoringEnabled()) {
+            OverlayController.hide(this, false);
+            return;
+        }
 
         long now = System.currentTimeMillis();
         if (now - lastScanMs < MIN_SCAN_INTERVAL_MS) {

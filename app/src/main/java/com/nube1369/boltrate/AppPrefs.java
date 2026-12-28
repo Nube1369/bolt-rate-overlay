@@ -9,6 +9,7 @@ public class AppPrefs {
     private static final String KEY_YELLOW_THRESHOLD = "yellow_threshold";
     private static final String KEY_INCLUDE_PICKUP = "include_pickup";
     private static final String KEY_ALWAYS_SHOW_OVERLAY = "always_show_overlay";
+    private static final String KEY_MONITORING_ENABLED = "monitoring_enabled";
     private static final String KEY_OVERLAY_X = "overlay_x";
     private static final String KEY_OVERLAY_Y = "overlay_y";
     private static final String KEY_REMOTE_CONFIG_JSON = "remote_config_json";
@@ -56,6 +57,14 @@ public class AppPrefs {
 
     public void setAlwaysShowOverlay(boolean alwaysShow) {
         prefs.edit().putBoolean(KEY_ALWAYS_SHOW_OVERLAY, alwaysShow).apply();
+    }
+
+    public boolean isMonitoringEnabled() {
+        return prefs.getBoolean(KEY_MONITORING_ENABLED, true);
+    }
+
+    public void setMonitoringEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_MONITORING_ENABLED, enabled).apply();
     }
 
     public int getOverlayX() {
