@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "1.0.2",
-  "apkUrl": "https://raw.githubusercontent.com/Nube1369/bolt-rate-overlay/main/remote/bolt-rate-overlay-v1.0.2.apk",
-  "releaseNotes": "v1.0.2: เพิ่มสวิตช์เปิดป้ายค้างไว้ตลอด (รอรับงาน... -> คำนวณสด), เปิด flagIncludeNotImportantViews + สแกนซ้ำทุก 0.8 วิ, รองรับงานต่อคิว (ยอมรับการเดินทางถัดไป) และบันทึก Debug Log ละเอียดทุกหน้าจอ"
+  "versionCode": 4,
+  "versionName": "1.0.3",
+  "apkUrl": "https://raw.githubusercontent.com/Nube1369/bolt-rate-overlay/main/remote/bolt-rate-overlay-v1.0.3.apk",
+  "releaseNotes": "v1.0.3: เพิ่มแถบแจ้งเตือนแสดงสถานะ 'กำลังทำงานอยู่' พร้อมปุ่มเปิด-ปิดจากแถบแจ้งเตือน และเพิ่มปุ่มเปิด-ปิดการทำงานในแอพด้านบนสุด"
 }

@@ -1,19 +1,27 @@
 package com.nube1369.boltrate;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -21,8 +29,12 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
+    private static final int REQ_POST_NOTIFICATIONS = 2001;
+
     private AppPrefs prefs;
 
+    private TextView tvMasterStatus;
+    private Button btnMasterToggle;
     private TextView tvOverlayStatus;
     private TextView tvAccessibilityStatus;
     private Button btnToggleAdjustPosition;
@@ -34,6 +46,14 @@ public class MainActivity extends Activity {
     private TextView tvUpdateStatus;
     private TextView tvDebugLog;
 
+    private final BroadcastReceiver stateReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            refreshMasterToggleUi();
+            tvDebugLog.setText(DebugLog.dump());
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -41,6 +61,8 @@ public class MainActivity extends Activity {
 
         prefs = new AppPrefs(this);
 
+        tvMasterStatus = findViewById(R.id.tvMasterStatus);
+        btnMasterToggle = findViewById(R.id.btnMasterToggle);
         tvOverlayStatus = findViewById(R.id.tvOverlayStatus);
         tvAccessibilityStatus = findViewById(R.id.tvAccessibilityStatus);
         btnToggleAdjustPosition = findViewById(R.id.btnToggleAdjustPosition);
@@ -54,16 +76,53 @@ public class MainActivity extends Activity {
 
         loadSettingsIntoUi();
         setupListeners();
+        refreshMasterToggleUi();
         refreshVersionLabel();
+        ensureNotificationPermissionAndShow();
         checkOnlineUpdates(true);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        IntentFilter filter = new IntentFilter(NotificationHelper.ACTION_STATE_CHANGED);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(stateReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(stateReceiver, filter);
+        }
+        refreshMasterToggleUi();
         refreshPermissionStatus();
         refreshAdjustButtonLabel();
+        NotificationHelper.updateStatusNotification(this);
         tvDebugLog.setText(DebugLog.dump());
+    }
+
+    @Override
+    protected void onPause() {
+        try {
+            unregisterReceiver(stateReceiver);
+        } catch (Exception ignored) {
+        }
+        super.onPause();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_POST_NOTIFICATIONS) {
+            NotificationHelper.updateStatusNotification(this);
+        }
+    }
+
+    private void ensureNotificationPermissionAndShow() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_POST_NOTIFICATIONS);
+                return;
+            }
+        }
+        NotificationHelper.updateStatusNotification(this);
     }
 
     private void loadSettingsIntoUi() {
@@ -74,6 +133,30 @@ public class MainActivity extends Activity {
     }
 
     private void setupListeners() {
+        btnMasterToggle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                boolean newState = !prefs.isMonitoringEnabled();
+                prefs.setMonitoringEnabled(newState);
+                DebugLog.add(newState ? "เปิดทำงานจากในแอพ" : "ปิดชั่วคราวจากในแอพ");
+
+                if (newState) {
+                    if (prefs.isAlwaysShowOverlay() && Settings.canDrawOverlays(MainActivity.this)) {
+                        OverlayController.showStandby(MainActivity.this, "รอรับงาน...");
+                    }
+                    Toast.makeText(MainActivity.this, "เปิดการทำงาน Bolt Rate แล้ว", Toast.LENGTH_SHORT).show();
+                } else {
+                    OverlayController.hide(MainActivity.this, true);
+                    Toast.makeText(MainActivity.this, "ปิดชั่วคราวแล้ว", Toast.LENGTH_SHORT).show();
+                }
+
+                refreshMasterToggleUi();
+                refreshAdjustButtonLabel();
+                NotificationHelper.updateStatusNotification(MainActivity.this);
+                tvDebugLog.setText(DebugLog.dump());
+            }
+        });
+
         findViewById(R.id.btnOverlayPermission).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -92,12 +175,12 @@ public class MainActivity extends Activity {
             }
         });
 
-        switchAlwaysShowOverlay.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+        switchAlwaysShowOverlay.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
-            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 prefs.setAlwaysShowOverlay(isChecked);
                 if (!OverlayController.isPreviewActive()) {
-                    if (isChecked && Settings.canDrawOverlays(MainActivity.this)) {
+                    if (isChecked && prefs.isMonitoringEnabled() && Settings.canDrawOverlays(MainActivity.this)) {
                         OverlayController.showStandby(MainActivity.this, "รอรับงาน...");
                     } else if (!isChecked) {
                         OverlayController.hide(MainActivity.this, false);
@@ -115,7 +198,7 @@ public class MainActivity extends Activity {
                 }
                 if (OverlayController.isPreviewActive()) {
                     OverlayController.hide(MainActivity.this, true);
-                    if (prefs.isAlwaysShowOverlay()) {
+                    if (prefs.isMonitoringEnabled() && prefs.isAlwaysShowOverlay()) {
                         OverlayController.showStandby(MainActivity.this, "รอรับงาน...");
                     }
                     Toast.makeText(MainActivity.this, "ล็อกตำแหน่งแล้ว (โหมดกดทะลุ 100%)", Toast.LENGTH_SHORT).show();
@@ -194,6 +277,19 @@ public class MainActivity extends Activity {
                 }
             }
         });
+    }
+
+    private void refreshMasterToggleUi() {
+        boolean enabled = prefs.isMonitoringEnabled();
+        if (enabled) {
+            tvMasterStatus.setText("🟢 สถานะ: กำลังทำงานอยู่");
+            btnMasterToggle.setText("หยุดชั่วคราว (ปิดการทำงาน)");
+            btnMasterToggle.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#DC2626")));
+        } else {
+            tvMasterStatus.setText("⚪ สถานะ: ปิดอยู่ (หยุดชั่วคราว)");
+            btnMasterToggle.setText("เปิดทำงาน Bolt Rate");
+            btnMasterToggle.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#16A34A")));
+        }
     }
 
     private void refreshPermissionStatus() {
