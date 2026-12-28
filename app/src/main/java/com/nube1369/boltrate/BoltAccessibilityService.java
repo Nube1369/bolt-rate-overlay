@@ -35,11 +35,33 @@ public class BoltAccessibilityService extends AccessibilityService {
             "com.sec.android.app.sbrowser"
     ));
 
+    private static volatile BoltAccessibilityService activeInstance = null;
+
     private AppPrefs prefs;
     private long lastScanMs = 0L;
     private String lastLoggedSignature = "";
     private final Handler periodicHandler = new Handler(Looper.getMainLooper());
     private boolean periodicRunning = false;
+
+    public static void stopCompletely(android.content.Context context) {
+        AppPrefs p = new AppPrefs(context);
+        p.setMonitoringEnabled(false);
+        OverlayController.hide(context, true);
+        NotificationHelper.cancelStatusNotification(context);
+
+        BoltAccessibilityService svc = activeInstance;
+        if (svc != null) {
+            svc.periodicRunning = false;
+            svc.periodicHandler.removeCallbacks(svc.periodicScanRunnable);
+            try {
+                // Programmatically disables this AccessibilityService in Android Settings
+                // so banking apps will no longer detect an active AccessibilityService.
+                svc.disableSelf();
+            } catch (Exception ignored) {
+            }
+        }
+        DebugLog.add("ปิดแอพและปลดสิทธิ์ Accessibility แล้ว (พร้อมเข้าแอพธนาคาร)");
+    }
 
     private final Runnable periodicScanRunnable = new Runnable() {
         @Override
@@ -53,7 +75,9 @@ public class BoltAccessibilityService extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
+        activeInstance = this;
         prefs = new AppPrefs(this);
+        prefs.setMonitoringEnabled(true);
         DebugLog.add("Service เชื่อมต่อแล้ว (v" + AppConfig.VERSION_NAME + ")");
         OnlineUpdater.fetchRemoteConfigAsync(this, null);
         NotificationHelper.updateStatusNotification(this);
@@ -306,9 +330,13 @@ public class BoltAccessibilityService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        if (activeInstance == this) {
+            activeInstance = null;
+        }
         periodicRunning = false;
         periodicHandler.removeCallbacks(periodicScanRunnable);
-        OverlayController.hide(this, false);
+        OverlayController.hide(this, true);
+        NotificationHelper.cancelStatusNotification(this);
         super.onDestroy();
     }
 
