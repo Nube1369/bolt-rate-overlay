@@ -35,8 +35,8 @@ public class MainActivity extends Activity {
 
     private TextView tvMasterStatus;
     private Button btnMasterToggle;
-    private Switch switchBoltEnabled;
-    private Switch switchGrabEnabled;
+    private Button btnBoltToggle;
+    private Button btnGrabToggle;
     private TextView tvOverlayStatus;
     private TextView tvAccessibilityStatus;
     private Button btnToggleAdjustPosition;
@@ -65,8 +65,8 @@ public class MainActivity extends Activity {
 
         tvMasterStatus = findViewById(R.id.tvMasterStatus);
         btnMasterToggle = findViewById(R.id.btnMasterToggle);
-        switchBoltEnabled = findViewById(R.id.switchBoltEnabled);
-        switchGrabEnabled = findViewById(R.id.switchGrabEnabled);
+        btnBoltToggle = findViewById(R.id.btnBoltToggle);
+        btnGrabToggle = findViewById(R.id.btnGrabToggle);
         tvOverlayStatus = findViewById(R.id.tvOverlayStatus);
         tvAccessibilityStatus = findViewById(R.id.tvAccessibilityStatus);
         btnToggleAdjustPosition = findViewById(R.id.btnToggleAdjustPosition);
@@ -81,6 +81,7 @@ public class MainActivity extends Activity {
         loadSettingsIntoUi();
         setupListeners();
         refreshMasterToggleUi();
+        refreshAppToggleButtons();
         refreshVersionLabel();
         ensureNotificationPermissionAndShow();
         checkOnlineUpdates(true);
@@ -96,6 +97,7 @@ public class MainActivity extends Activity {
             registerReceiver(stateReceiver, filter);
         }
         refreshMasterToggleUi();
+        refreshAppToggleButtons();
         refreshPermissionStatus();
         refreshAdjustButtonLabel();
         NotificationHelper.updateStatusNotification(this);
@@ -130,28 +132,47 @@ public class MainActivity extends Activity {
     }
 
     private void loadSettingsIntoUi() {
-        switchBoltEnabled.setChecked(prefs.isBoltEnabled());
-        switchGrabEnabled.setChecked(prefs.isGrabEnabled());
         etGreenThreshold.setText(String.valueOf(prefs.getGreenThreshold()));
         etYellowThreshold.setText(String.valueOf(prefs.getYellowThreshold()));
         switchIncludePickup.setChecked(prefs.isIncludePickupDistance());
         switchAlwaysShowOverlay.setChecked(prefs.isAlwaysShowOverlay());
     }
 
+    private void refreshAppToggleButtons() {
+        styleToggleButton(btnBoltToggle, prefs.isBoltEnabled());
+        styleToggleButton(btnGrabToggle, prefs.isGrabEnabled());
+    }
+
+    private void styleToggleButton(Button btn, boolean enabled) {
+        if (enabled) {
+            btn.setText("เปิดอยู่");
+            btn.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#16A34A")));
+        } else {
+            btn.setText("ปิดอยู่");
+            btn.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#DC2626")));
+        }
+    }
+
     private void setupListeners() {
-        switchBoltEnabled.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+        btnBoltToggle.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                prefs.setBoltEnabled(isChecked);
-                DebugLog.add(isChecked ? "เปิดคำนวณ Bolt Driver" : "ปิดคำนวณ Bolt Driver");
+            public void onClick(View v) {
+                boolean next = !prefs.isBoltEnabled();
+                prefs.setBoltEnabled(next);
+                refreshAppToggleButtons();
+                DebugLog.add(next ? "เปิดคำนวณ Bolt Driver" : "ปิดคำนวณ Bolt Driver");
+                tvDebugLog.setText(DebugLog.dump());
             }
         });
 
-        switchGrabEnabled.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+        btnGrabToggle.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                prefs.setGrabEnabled(isChecked);
-                DebugLog.add(isChecked ? "เปิดคำนวณ Grab Driver" : "ปิดคำนวณ Grab Driver");
+            public void onClick(View v) {
+                boolean next = !prefs.isGrabEnabled();
+                prefs.setGrabEnabled(next);
+                refreshAppToggleButtons();
+                DebugLog.add(next ? "เปิดคำนวณ Grab Driver" : "ปิดคำนวณ Grab Driver");
+                tvDebugLog.setText(DebugLog.dump());
             }
         });
 

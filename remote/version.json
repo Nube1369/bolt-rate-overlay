@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.0.4",
-  "apkUrl": "https://raw.githubusercontent.com/Nube1369/bolt-rate-overlay/main/remote/bolt-rate-overlay-v1.0.4.apk",
-  "releaseNotes": "v1.0.4: รองรับ Grab Driver (อ่านรายได้สุทธิ + ระยะทาง กม.) พร้อมสวิตช์เปิด-ปิดแยกแต่ละแอพ (Bolt / Grab) และปรับขอบจอด้านบนไม่ให้ชนแถบนาฬิกา"
+  "versionCode": 6,
+  "versionName": "1.0.5",
+  "apkUrl": "https://raw.githubusercontent.com/Nube1369/bolt-rate-overlay/main/remote/bolt-rate-overlay-v1.0.5.apk",
+  "releaseNotes": "v1.0.5: เปลี่ยนปุ่มเปิด-ปิดแอพ Bolt Driver และ Grab Driver เป็นปุ่มสีเขียว (เปิดอยู่) / สีแดง (ปิดอยู่) ให้ดูสถานะชัดเจนทันที"
 }
