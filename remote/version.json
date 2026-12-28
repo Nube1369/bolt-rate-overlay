@@ -1,6 +1,6 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0.0",
-  "apkUrl": "https://raw.githubusercontent.com/Nube1369/bolt-rate-overlay/main/remote/bolt-rate-overlay-v1.0.0.apk",
-  "releaseNotes": "เวอร์ชันแรก: แสดงราคาต่อกิโลเมตร (ระยะไปส่ง) แบบกดทะลุ 100% พร้อมเปลี่ยนสีตามความคุ้มค่า และระบบอัพเดทออนไลน์"
+  "versionCode": 2,
+  "versionName": "1.0.1",
+  "apkUrl": "https://raw.githubusercontent.com/Nube1369/bolt-rate-overlay/main/remote/bolt-rate-overlay-v1.0.1.apk",
+  "releaseNotes": "v1.0.1: แก้ปัญหาป้ายถูกซ่อนเมื่อแถบสถานะหรือปุ่มลอยแอพอื่นขยับ, สแกนทุกหน้าต่างบนจอ, รองรับระยะทางมีลูกน้ำ และเพิ่มกล่อง Debug Log + ปุ่มคัดลอก Log"
 }
