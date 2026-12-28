@@ -1,11 +1,12 @@
 {
-  "configVersion": 1,
+  "configVersion": 2,
   "targetPackages": [
     "ee.mtakso.driver",
     "ee.mtakso.driver.beta"
   ],
   "offerKeywords": [
     "รับงาน",
+    "ยอมรับการเดินทางถัดไป",
     "ปฏิเสธ",
     "ยอดสุทธิ",
     "Accept",
