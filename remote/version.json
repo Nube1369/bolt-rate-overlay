@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.0.5",
-  "apkUrl": "https://raw.githubusercontent.com/Nube1369/bolt-rate-overlay/main/remote/bolt-rate-overlay-v1.0.5.apk",
-  "releaseNotes": "v1.0.5: เปลี่ยนปุ่มเปิด-ปิดแอพ Bolt Driver และ Grab Driver เป็นปุ่มสีเขียว (เปิดอยู่) / สีแดง (ปิดอยู่) ให้ดูสถานะชัดเจนทันที"
+  "versionCode": 7,
+  "versionName": "1.0.6",
+  "apkUrl": "https://raw.githubusercontent.com/Nube1369/bolt-rate-overlay/main/remote/bolt-rate-overlay-v1.0.6.apk",
+  "releaseNotes": "v1.0.6: เพิ่มปุ่ม 'ปิดแอพทั้งหมด (สำหรับเข้าแอพธนาคาร)' ทั้งในแอพและบนแถบแจ้งเตือน — กด 1 ครั้งจะปลดสิทธิ์ Accessibility อัตโนมัติ (disableSelf) ซ่อนป้าย ลบการแจ้งเตือน และปิดแอพออกจากพื้นหลังทันทีเพื่อให้เข้าแอพธนาคารได้"
 }

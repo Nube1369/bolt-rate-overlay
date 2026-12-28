@@ -100,7 +100,11 @@ public class MainActivity extends Activity {
         refreshAppToggleButtons();
         refreshPermissionStatus();
         refreshAdjustButtonLabel();
-        NotificationHelper.updateStatusNotification(this);
+        if (isAccessibilityServiceEnabled()) {
+            NotificationHelper.updateStatusNotification(this);
+        } else {
+            NotificationHelper.cancelStatusNotification(this);
+        }
         tvDebugLog.setText(DebugLog.dump());
     }
 
@@ -197,6 +201,19 @@ public class MainActivity extends Activity {
                 refreshAdjustButtonLabel();
                 NotificationHelper.updateStatusNotification(MainActivity.this);
                 tvDebugLog.setText(DebugLog.dump());
+            }
+        });
+
+        findViewById(R.id.btnStopForBanking).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                BoltAccessibilityService.stopCompletely(MainActivity.this);
+                Toast.makeText(
+                        MainActivity.this,
+                        "ปิดแอพและปลดสิทธิ์ Accessibility แล้ว เข้าแอพธนาคารได้เลยครับ",
+                        Toast.LENGTH_LONG
+                ).show();
+                finishAndRemoveTask();
             }
         });
 
@@ -326,11 +343,11 @@ public class MainActivity extends Activity {
         boolean enabled = prefs.isMonitoringEnabled();
         if (enabled) {
             tvMasterStatus.setText("🟢 สถานะ: กำลังทำงานอยู่");
-            btnMasterToggle.setText("หยุดชั่วคราว (ปิดการทำงาน)");
-            btnMasterToggle.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#DC2626")));
+            btnMasterToggle.setText("หยุดชั่วคราว");
+            btnMasterToggle.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#D97706")));
         } else {
             tvMasterStatus.setText("⚪ สถานะ: ปิดอยู่ (หยุดชั่วคราว)");
-            btnMasterToggle.setText("เปิดทำงาน Bolt Rate");
+            btnMasterToggle.setText("เปิดทำงานต่อ");
             btnMasterToggle.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#16A34A")));
         }
     }

@@ -13,6 +13,7 @@ public final class NotificationHelper {
     public static final String CHANNEL_ID = "bolt_rate_status_channel";
     public static final int NOTIFICATION_ID = 1369;
     public static final String ACTION_TOGGLE_MONITORING = "com.nube1369.boltrate.ACTION_TOGGLE_MONITORING";
+    public static final String ACTION_STOP_COMPLETELY = "com.nube1369.boltrate.ACTION_STOP_COMPLETELY";
     public static final String ACTION_STATE_CHANGED = "com.nube1369.boltrate.ACTION_STATE_CHANGED";
 
     private NotificationHelper() {}
@@ -29,6 +30,14 @@ public final class NotificationHelper {
             channel.setDescription("แสดงสถานะการทำงานและปุ่มเปิด-ปิด Bolt Rate อย่างรวดเร็ว");
             channel.setShowBadge(false);
             nm.createNotificationChannel(channel);
+        }
+    }
+
+    public static void cancelStatusNotification(Context context) {
+        NotificationManager nm = (NotificationManager) context.getApplicationContext()
+                .getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            nm.cancel(NOTIFICATION_ID);
         }
     }
 
@@ -60,13 +69,22 @@ public final class NotificationHelper {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
+        Intent stopIntent = new Intent(appContext, ToggleActionReceiver.class);
+        stopIntent.setAction(ACTION_STOP_COMPLETELY);
+        PendingIntent stopPi = PendingIntent.getBroadcast(
+                appContext,
+                2,
+                stopIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
         String title = enabled
-                ? "Bolt Rate • กำลังทำงานอยู่"
-                : "Bolt Rate • ปิดอยู่ (หยุดชั่วคราว)";
+                ? "Ride Rate • กำลังทำงานอยู่"
+                : "Ride Rate • ปิดอยู่ (หยุดชั่วคราว)";
         String body = enabled
-                ? "พร้อมคำนวณราคา/กม. อัตโนมัติเมื่อมีงานเด้ง"
+                ? "พร้อมคำนวณราคา/กม. (กด 'ปิดแอพ' เพื่อเข้าแอพธนาคาร)"
                 : "หยุดคำนวณและซ่อนป้ายแล้ว แตะปุ่มเพื่อเปิดใช้งาน";
-        String actionLabel = enabled ? "ปิดชั่วคราว" : "เปิดทำงาน";
+        String actionLabel = enabled ? "หยุดชั่วคราว" : "เปิดทำงาน";
 
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(appContext, CHANNEL_ID)
@@ -78,6 +96,12 @@ public final class NotificationHelper {
                 togglePi
         ).build();
 
+        Notification.Action stopAction = new Notification.Action.Builder(
+                null,
+                "ปิดแอพ (เข้าธนาคาร)",
+                stopPi
+        ).build();
+
         Notification notification = builder
                 .setSmallIcon(R.drawable.ic_launcher)
                 .setContentTitle(title)
@@ -86,6 +110,7 @@ public final class NotificationHelper {
                 .setOngoing(enabled)
                 .setOnlyAlertOnce(true)
                 .addAction(toggleAction)
+                .addAction(stopAction)
                 .build();
 
         try {

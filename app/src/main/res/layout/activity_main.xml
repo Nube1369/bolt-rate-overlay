@@ -57,12 +57,23 @@
             <Button
                 android:id="@+id/btnMasterToggle"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="46dp"
                 android:layout_marginTop="10dp"
-                android:backgroundTint="#DC2626"
-                android:text="หยุดชั่วคราว (ปิดการทำงาน)"
+                android:backgroundTint="#D97706"
+                android:text="หยุดชั่วคราว"
                 android:textColor="#FFFFFF"
-                android:textSize="15sp"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnStopForBanking"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#DC2626"
+                android:text="ปิดแอพทั้งหมด (สำหรับเข้าแอพธนาคาร)"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
