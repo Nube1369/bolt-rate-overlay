@@ -35,6 +35,8 @@ public class MainActivity extends Activity {
 
     private TextView tvMasterStatus;
     private Button btnMasterToggle;
+    private Switch switchBoltEnabled;
+    private Switch switchGrabEnabled;
     private TextView tvOverlayStatus;
     private TextView tvAccessibilityStatus;
     private Button btnToggleAdjustPosition;
@@ -63,6 +65,8 @@ public class MainActivity extends Activity {
 
         tvMasterStatus = findViewById(R.id.tvMasterStatus);
         btnMasterToggle = findViewById(R.id.btnMasterToggle);
+        switchBoltEnabled = findViewById(R.id.switchBoltEnabled);
+        switchGrabEnabled = findViewById(R.id.switchGrabEnabled);
         tvOverlayStatus = findViewById(R.id.tvOverlayStatus);
         tvAccessibilityStatus = findViewById(R.id.tvAccessibilityStatus);
         btnToggleAdjustPosition = findViewById(R.id.btnToggleAdjustPosition);
@@ -126,6 +130,8 @@ public class MainActivity extends Activity {
     }
 
     private void loadSettingsIntoUi() {
+        switchBoltEnabled.setChecked(prefs.isBoltEnabled());
+        switchGrabEnabled.setChecked(prefs.isGrabEnabled());
         etGreenThreshold.setText(String.valueOf(prefs.getGreenThreshold()));
         etYellowThreshold.setText(String.valueOf(prefs.getYellowThreshold()));
         switchIncludePickup.setChecked(prefs.isIncludePickupDistance());
@@ -133,6 +139,22 @@ public class MainActivity extends Activity {
     }
 
     private void setupListeners() {
+        switchBoltEnabled.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                prefs.setBoltEnabled(isChecked);
+                DebugLog.add(isChecked ? "เปิดคำนวณ Bolt Driver" : "ปิดคำนวณ Bolt Driver");
+            }
+        });
+
+        switchGrabEnabled.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                prefs.setGrabEnabled(isChecked);
+                DebugLog.add(isChecked ? "เปิดคำนวณ Grab Driver" : "ปิดคำนวณ Grab Driver");
+            }
+        });
+
         btnMasterToggle.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
