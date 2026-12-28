@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bolt Rate</string>
+    <string name="accessibility_service_label">Bolt Rate คำนวณราคา/กม.</string>
+    <string name="accessibility_service_description">อ่านราคาและระยะทางบนหน้าจองาน Bolt Driver เพื่อคำนวณราคาต่อกิโลเมตรและแสดงผลเป็นป้ายลอย (ไม่มีการกดปุ่มแทน)</string>
+</resources>
