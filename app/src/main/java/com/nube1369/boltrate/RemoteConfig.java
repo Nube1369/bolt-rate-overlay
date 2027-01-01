@@ -35,22 +35,13 @@ public class RemoteConfig {
             "รับงาน",
             "ยอมรับการเดินทางถัดไป",
             "ปฏิเสธ",
-            "ยอดสุทธิ",
             "Accept",
-            "Decline",
-            "Net"
+            "Decline"
     );
 
     public static final List<String> DEFAULT_GRAB_OFFER_KEYWORDS = Arrays.asList(
             "รับงาน",
-            "รายได้สุทธิ",
-            "JustGrab",
-            "GrabCar",
-            "GrabBike",
-            "GrabFood",
-            "GrabExpress",
-            "Accept",
-            "Net"
+            "Accept"
     );
 
     public static final List<String> DEFAULT_IGNORE_PRICE_MARKERS = Arrays.asList(
