@@ -21,7 +21,8 @@ public class BoltOfferParserTest {
         testIgnoresNonOfferScreen();
         testCommaFormattedFareEnglishUi();
         testGrabExactScreenshot();
-        System.out.println("ALL 5 PARSER TESTS PASSED!");
+        testIgnoresAcceptedBoltNavigationScreen();
+        System.out.println("ALL 6 PARSER TESTS PASSED!");
     }
 
     private static void testExactScreenshotTripOnly() {
@@ -116,5 +117,20 @@ public class BoltOfferParserTest {
         assertClose("grab pickup", 2.46, res.pickupDistanceKm, 0.001);
         assertClose("grab trip", 13.15, res.tripDistanceKm, 0.001);
         assertClose("grab rate", 119.0 / 13.15, res.ratePerKm, 0.001);
+    }
+
+    private static void testIgnoresAcceptedBoltNavigationScreen() {
+        List<BoltOfferParser.ScreenTextNode> nodes = Arrays.asList(
+                new BoltOfferParser.ScreenTextNode("1.1 กม.", 140),
+                new BoltOfferParser.ScreenTextNode("On Nut Road", 140),
+                new BoltOfferParser.ScreenTextNode("11 นาที", 1450),
+                new BoltOfferParser.ScreenTextNode("6.4 กม. • 16:44 น.", 1530),
+                new BoltOfferParser.ScreenTextNode("333 ถนน ศรีนครินทร์, กรุงเทพมหานคร 10240", 1620),
+                new BoltOfferParser.ScreenTextNode("Abdelrahman 5.0 ★ • 93 การโดยสาร", 1740),
+                new BoltOfferParser.ScreenTextNode("Priority • ยอดสุทธิ • ฿260.55", 1840),
+                new BoltOfferParser.ScreenTextNode("มาถึงแล้ว", 2040)
+        );
+        BoltOfferParser.BoltOfferResult res = BoltOfferParser.parse(nodes, new RemoteConfig(), false);
+        assertTrue("accepted trip screen must return null", res == null);
     }
 }

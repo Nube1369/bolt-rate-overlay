@@ -1,5 +1,5 @@
 {
-  "configVersion": 3,
+  "configVersion": 4,
   "targetPackages": [
     "ee.mtakso.driver",
     "ee.mtakso.driver.beta",
@@ -13,21 +13,12 @@
     "รับงาน",
     "ยอมรับการเดินทางถัดไป",
     "ปฏิเสธ",
-    "ยอดสุทธิ",
     "Accept",
-    "Decline",
-    "Net"
+    "Decline"
   ],
   "grabOfferKeywords": [
     "รับงาน",
-    "รายได้สุทธิ",
-    "JustGrab",
-    "GrabCar",
-    "GrabBike",
-    "GrabFood",
-    "GrabExpress",
-    "Accept",
-    "Net"
+    "Accept"
   ],
   "ignorePriceMarkers": [
     "+฿",
